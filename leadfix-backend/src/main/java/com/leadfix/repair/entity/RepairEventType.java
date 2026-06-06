@@ -1,0 +1,14 @@
+package com.leadfix.repair.entity;
+
+public enum RepairEventType {
+    DEVICE_RECEIVED,
+    DIAGNOSIS_STARTED,
+    DIAGNOSIS_COMPLETED,
+    WAITING_PARTS,
+    REPAIR_STARTED,
+    REPAIR_COMPLETED,
+    QUALITY_CHECK,
+    READY_FOR_PICKUP,
+    CANCELLED,
+    CUSTOM_NOTE
+}

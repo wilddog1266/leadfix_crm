@@ -1,0 +1,28 @@
+alter table activities drop constraint if exists ck_activities_type;
+alter table activities add constraint ck_activities_type check (type in (
+    'LEAD_CREATED',
+    'LEAD_UPDATED',
+    'LEAD_STATUS_CHANGED',
+    'LEAD_DELETED',
+    'NOTE_CREATED',
+    'NOTE_UPDATED',
+    'NOTE_DELETED',
+    'CLIENT_CREATED',
+    'CLIENT_UPDATED',
+    'CLIENT_DELETED',
+    'REMINDER_CREATED',
+    'REMINDER_UPDATED',
+    'REMINDER_COMPLETED',
+    'REMINDER_CANCELLED',
+    'REMINDER_REOPENED',
+    'REMINDER_DELETED',
+    'REMINDER_NOTIFICATION_SENT',
+    'REMINDER_NOTIFICATION_FAILED',
+    'ATTACHMENT_UPLOADED',
+    'ATTACHMENT_DELETED',
+    'DEVICE_CREATED',
+    'DEVICE_UPDATED',
+    'DEVICE_DELETED',
+    'CLIENT_ARCHIVED',
+    'CLIENT_RESTORED'
+));

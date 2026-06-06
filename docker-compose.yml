@@ -1,0 +1,87 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: leadfix-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-leadfix}
+      POSTGRES_USER: ${POSTGRES_USER:-leadfix}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-leadfix}
+    ports:
+      - "5432:5432"
+    volumes:
+      - leadfix-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: leadfix-backend/Dockerfile
+    container_name: leadfix-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:postgresql://postgres:5432/leadfix}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-leadfix}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-leadfix}
+      LEADFIX_CORS_ALLOWED_ORIGINS: ${LEADFIX_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      LEADFIX_JWT_SECRET: ${LEADFIX_JWT_SECRET:?LEADFIX_JWT_SECRET is required}
+      LEADFIX_JWT_ISSUER: ${LEADFIX_JWT_ISSUER:-leadfix-crm}
+      LEADFIX_SWAGGER_ENABLED: ${LEADFIX_SWAGGER_ENABLED:-true}
+      LEADFIX_REFRESH_COOKIE_NAME: ${LEADFIX_REFRESH_COOKIE_NAME:-leadfix_refresh_token}
+      LEADFIX_REFRESH_COOKIE_PATH: ${LEADFIX_REFRESH_COOKIE_PATH:-/api/auth}
+      LEADFIX_REFRESH_COOKIE_SECURE: ${LEADFIX_REFRESH_COOKIE_SECURE:-false}
+      LEADFIX_REFRESH_COOKIE_HTTP_ONLY: ${LEADFIX_REFRESH_COOKIE_HTTP_ONLY:-true}
+      LEADFIX_REFRESH_COOKIE_SAME_SITE: ${LEADFIX_REFRESH_COOKIE_SAME_SITE:-Lax}
+      LEADFIX_REFRESH_COOKIE_MAX_AGE_DAYS: ${LEADFIX_REFRESH_COOKIE_MAX_AGE_DAYS:-}
+      LEADFIX_RATE_LIMIT_ENABLED: ${LEADFIX_RATE_LIMIT_ENABLED:-true}
+      LEADFIX_RATE_LIMIT_LOGIN_CAPACITY: ${LEADFIX_RATE_LIMIT_LOGIN_CAPACITY:-5}
+      LEADFIX_RATE_LIMIT_LOGIN_REFILL_MINUTES: ${LEADFIX_RATE_LIMIT_LOGIN_REFILL_MINUTES:-1}
+      LEADFIX_RATE_LIMIT_REGISTER_CAPACITY: ${LEADFIX_RATE_LIMIT_REGISTER_CAPACITY:-3}
+      LEADFIX_RATE_LIMIT_REGISTER_REFILL_MINUTES: ${LEADFIX_RATE_LIMIT_REGISTER_REFILL_MINUTES:-1}
+      LEADFIX_RATE_LIMIT_REFRESH_CAPACITY: ${LEADFIX_RATE_LIMIT_REFRESH_CAPACITY:-20}
+      LEADFIX_RATE_LIMIT_REFRESH_REFILL_MINUTES: ${LEADFIX_RATE_LIMIT_REFRESH_REFILL_MINUTES:-1}
+      LEADFIX_TELEGRAM_ENABLED: ${LEADFIX_TELEGRAM_ENABLED:-false}
+      LEADFIX_TELEGRAM_BOT_TOKEN: ${LEADFIX_TELEGRAM_BOT_TOKEN:-}
+      LEADFIX_TELEGRAM_CHAT_ID: ${LEADFIX_TELEGRAM_CHAT_ID:-}
+      LEADFIX_TELEGRAM_AUTH_ENABLED: ${LEADFIX_TELEGRAM_AUTH_ENABLED:-false}
+      LEADFIX_TELEGRAM_AUTH_MAX_AGE_SECONDS: ${LEADFIX_TELEGRAM_AUTH_MAX_AGE_SECONDS:-86400}
+      LEADFIX_TELEGRAM_REMINDER_FIXED_DELAY_MS: ${LEADFIX_TELEGRAM_REMINDER_FIXED_DELAY_MS:-60000}
+      LEADFIX_TELEGRAM_REMINDER_INITIAL_DELAY_MS: ${LEADFIX_TELEGRAM_REMINDER_INITIAL_DELAY_MS:-60000}
+      LEADFIX_TELEGRAM_TIMEOUT_SECONDS: ${LEADFIX_TELEGRAM_TIMEOUT_SECONDS:-5}
+      LEADFIX_TELEGRAM_MINI_APP_URL: ${LEADFIX_TELEGRAM_MINI_APP_URL:-}
+      LEADFIX_TELEGRAM_DEBUG_LINKS_ENABLED: ${LEADFIX_TELEGRAM_DEBUG_LINKS_ENABLED:-false}
+      LEADFIX_FILE_STORAGE_DIR: ${LEADFIX_FILE_STORAGE_DIR:-/app/uploads}
+      LEADFIX_FILE_MAX_SIZE_MB: ${LEADFIX_FILE_MAX_SIZE_MB:-10}
+      LEADFIX_FILE_ALLOWED_TYPES: ${LEADFIX_FILE_ALLOWED_TYPES:-image/jpeg,image/png,image/webp,application/pdf}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+    volumes:
+      - leadfix-uploads:/app/uploads
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./leadfix-frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api}
+        VITE_SHOW_TELEGRAM_DEBUG: ${VITE_SHOW_TELEGRAM_DEBUG:-false}
+    container_name: leadfix-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  leadfix-postgres-data:
+  leadfix-uploads:

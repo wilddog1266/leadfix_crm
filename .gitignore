@@ -1,0 +1,16 @@
+.DS_Store
+.idea/
+.vscode/
+target/
+**/target/
+.env
+*.iml
+node_modules/
+dist/
+*.tsbuildinfo
+uploads/
+**/uploads/
+vite.config.js
+vite.config.d.ts
+.claude/
+**/.claude/
